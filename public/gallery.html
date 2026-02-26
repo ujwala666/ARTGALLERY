@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>Virtual Gallery</h1>
+<div id="gallery" class="grid"></div>
+
+<script>
+async function loadGallery(){
+  const res = await fetch("/artworks");
+  const artworks = await res.json();
+
+  const gallery = document.getElementById("gallery");
+
+  artworks.forEach(a=>{
+    gallery.innerHTML += `
+      <div class="card">
+        <img src="${a.imageUrl}" />
+        <h3>${a.title}</h3>
+        <p>${a.artist}</p>
+        <p>₹ ${a.price}</p>
+        <p>${a.period}</p>
+      </div>
+    `;
+  });
+}
+
+loadGallery();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!-- EXPLORE PAGE (Beautiful Masonry) -->
+        <div class="page" id="page-explore">
+            <div class="p-4 lg:p-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Explore Collection</h1>
+                        <p style="color: var(--muted);">Discover masterpieces from around the world</p>
+                    </div>
+                    <div class="search-box">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input type="text" id="searchInput" class="form-input" placeholder="Search artworks..." style="max-width: 300px;">
+                    </div>
+                </div>
+                <div class="explore-grid" id="exploreGrid"></div>
+            </div>
+        </div>
+
+        <!-- ARTISTS PAGE (Beautiful Editorial) -->
+        <div class="page" id="page-artists">
+            <div class="p-4 lg:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Featured Artists</h1>
+                        <p style="color: var(--muted);">Meet the creators behind the masterpieces</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="artistsGrid"></div>
+            </div>
+        </div>

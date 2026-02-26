@@ -1,0 +1,64 @@
+{
+  "artworks": [
+    {
+      "id": 1,
+      "title": "Starry Night",
+      "artist": "Vincent van Gogh",
+      "price": 95000,
+      "likes": 600,
+      "period": "Post-Impressionism",
+      "category": "All",
+      "imageUrl": "https://images.unsplash.com/photo-1562041307-4e4465343615"
+    },
+    {
+      "id": 2,
+      "title": "The Great Wave",
+      "artist": "Hokusai",
+      "price": 45000,
+      "likes": 520,
+      "period": "Impressionism",
+      "category": "Asian Art",
+      "imageUrl": "https://images.unsplash.com/photo-1705674151785-e50a1ec79cd8"
+    },
+    {
+      "id": 3,
+      "title": "Chrysanthemums",
+      "artist": "Renaissance Artist",
+      "price": 600,
+      "likes": 600,
+      "period": "Renaissance",
+      "category": "Renaissance",
+      "imageUrl": "https://images.unsplash.com/photo-1716807335088-8ee4f41ef076"
+    },
+    {
+      "id": 4,
+      "title": "Classical Portrait",
+      "artist": "Classical Master",
+      "price": 8500,
+      "likes": 450,
+      "period": "Renaissance",
+      "category": "Modern Art",
+      "imageUrl": "https://images.unsplash.com/photo-1763070605752-fe349372a651"
+    },
+    {
+      "id": 5,
+      "title": "Monet Rivera",
+      "artist": "Eden Hope",
+      "price": 2000,
+      "likes": 380,
+      "period": "Impressionism",
+      "category": "Impressionism",
+      "imageUrl": "https://images.unsplash.com/photo-1581592717583-7e2efef84615"
+    },
+    {
+      "id": 6,
+      "title": "Abstract Dreams",
+      "artist": "Modern Artist",
+      "price": 12000,
+      "likes": 720,
+      "period": "Modern",
+      "category": "Modern Art",
+      "imageUrl": "https://images.unsplash.com/photo-1703936205356-11814e31bfda"
+    }
+  ]
+}

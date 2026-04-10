@@ -1,35 +1,1499 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Virtual Art Gallery Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0b;
+            --bg-secondary: #111113;
+            --fg: #fafafa;
+            --muted: #71717a;
+            --accent: #c9a227;
+            --accent-light: #e8c547;
+            --card: #18181b;
+            --border: #27272a;
+            --glass: rgba(24, 24, 27, 0.8);
+        }
+
+        [data-theme="light"] {
+            --bg: #f4f4f5;
+            --bg-secondary: #ffffff;
+            --fg: #18181b;
+            --muted: #71717a;
+            --card: #ffffff;
+            --border: #e4e4e7;
+            --glass: rgba(255, 255, 255, 0.8);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            overflow-x: hidden;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+        .bg-atmosphere {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-atmosphere::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(201, 162, 39, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(201, 162, 39, 0.05) 0%, transparent 50%);
+            animation: atmosphereMove 20s ease-in-out infinite;
+        }
+
+        @keyframes atmosphereMove {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-2%, -2%) rotate(1deg); }
+        }
+
+        .page {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            min-height: 100vh;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+        }
+
+        .page.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            position: relative;
+        }
+
+        .sidebar {
+            width: 260px;
+            min-height: 100vh;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            left: 0; top: 0;
+            z-index: 50;
+            transform: translateX(-100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar.open { transform: translateX(0); }
+        @media (min-width: 1024px) {
+            .sidebar { transform: translateX(0); }
+        }
+
+        .main-content {
+            margin-left: 0;
+            min-height: 100vh;
+            position: relative;
+            z-index: 10;
+        }
+
+        @media (min-width: 1024px) {
+            .main-content { margin-left: 260px; }
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            color: var(--muted);
+            text-decoration: none;
+            transition: all 0.25s ease;
+            border-left: 3px solid transparent;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .sidebar-link:hover, .sidebar-link.active {
+            color: var(--fg);
+            background: rgba(201, 162, 39, 0.08);
+            border-left-color: var(--accent);
+        }
+
+        .sidebar-link svg { width: 20px; height: 20px; }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(10, 10, 11, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            transition: background 0.3s ease;
+        }
+
+        [data-theme="light"] .navbar {
+            background: rgba(255, 255, 255, 0.85);
+        }
+
+        .nav-link {
+            color: var(--muted);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.25s ease;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--fg);
+            background: rgba(201, 162, 39, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            color: var(--bg);
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(201, 162, 39, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(201, 162, 39, 0.35);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--fg);
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            background: rgba(201, 162, 39, 0.1);
+        }
+
+        .artwork-card {
+            background: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .artwork-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 40px rgba(201, 162, 39, 0.1);
+        }
+
+        .artwork-card img {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+            transition: transform 0.6s ease;
+        }
+
+        .artwork-card:hover img { transform: scale(1.05); }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 18px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--fg);
+            font-size: 15px;
+            transition: all 0.25s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.15);
+        }
+
+        .price-tag {
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            color: var(--bg);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .exhibition-badge {
+            background: rgba(201, 162, 39, 0.15);
+            color: var(--accent);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 13px;
+            border: 1px solid rgba(201, 162, 39, 0.3);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 30px;
+            z-index: 101;
+            max-width: 650px;
+            width: 92%;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .stagger-item { opacity: 0; transform: translateY(30px); }
+        .stagger-item.visible { animation: staggerIn 0.6s ease forwards; }
+
+        @keyframes staggerIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.25s ease;
+        }
+
+        .tab-btn.active { color: var(--accent); }
+
+        .tab-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%; height: 2px;
+            background: var(--accent);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .tab-btn.active::after { transform: scaleX(1); }
+
+        .toast {
+            position: fixed;
+            bottom: 30px; right: 30px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 16px 24px;
+            border-radius: 12px;
+            z-index: 200;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .mobile-menu-btn {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--fg);
+            transition: all 0.3s ease;
+        }
+
+        @media (min-width: 1024px) {
+            .mobile-menu-btn { display: none; }
+        }
+
+        .notif-dropdown {
+            position: absolute;
+            top: 100%; right: 0;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            width: 300px;
+            padding: 0;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.25s ease;
+            margin-top: 10px;
+            z-index: 50;
+        }
+
+        .notif-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .notif-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item:hover { background: rgba(201, 162, 39, 0.05); }
+
+        .search-modal { max-width: 600px; }
+
+        .explore-grid {
+            column-count: 1;
+            column-gap: 24px;
+        }
+
+        @media (min-width: 768px) { .explore-grid { column-count: 2; } }
+        @media (min-width: 1024px) { .explore-grid { column-count: 3; } }
+        @media (min-width: 1280px) { .explore-grid { column-count: 4; } }
+
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 24px;
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--card);
+            border: 1px solid var(--border);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .masonry-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: transform 0.6s ease;
+        }
+
+        .masonry-item:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-color: var(--accent);
+        }
+
+        .masonry-item:hover img { transform: scale(1.05); }
+
+        .masonry-overlay {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            padding: 60px 20px 20px;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            color: white;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+        }
+
+        .masonry-item:hover .masonry-overlay {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .artist-card {
+            position: relative;
+            height: 400px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--card);
+            transition: all 0.4s ease;
+        }
+
+        .artist-card img.bg-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.6;
+            transition: all 0.6s ease;
+            filter: grayscale(100%);
+        }
+
+        .artist-card:hover img.bg-img {
+            opacity: 0.8;
+            transform: scale(1.1);
+            filter: grayscale(0%);
+        }
+
+        .artist-content {
+            position: absolute;
+            inset: 0;
+            padding: 24px;
+            background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.9) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .artist-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .artist-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            margin-bottom: 16px;
+            object-fit: cover;
+        }
+
+        .artist-stat {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .user-dropdown { position: relative; }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%; right: 0;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            min-width: 200px;
+            padding: 8px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.25s ease;
+            margin-top: 10px;
+            z-index: 60;
+        }
+
+        .user-dropdown:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            display: block;
+            padding: 12px 16px;
+            color: var(--muted);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(201, 162, 39, 0.1);
+            color: var(--fg);
+        }
+
+        .hero-banner {
+            border-radius: 24px;
+            background:
+                linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.6)),
+                url('https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=1400') center/cover no-repeat;
+            border: 1px solid var(--border);
+        }
+
+        .status-pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: rgba(34,197,94,0.18);
+            color: #4ade80;
+        }
+
+        .status-pending {
+            background: rgba(250,204,21,0.18);
+            color: #facc15;
+        }
+
+        .detail-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+    </style>
 </head>
 <body>
+    <div class="bg-atmosphere"></div>
 
-<h1>Virtual Gallery</h1>
-<div id="gallery" class="grid"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="p-6 border-b border-zinc-800">
+            <h1 class="text-2xl font-bold">
+                <span style="color: var(--accent);">Art</span>Gallery
+            </h1>
+            <p class="text-sm mt-1" style="color: var(--muted);">Admin Dashboard</p>
+        </div>
 
-<script>
-async function loadGallery(){
-  const res = await fetch("/artworks");
-  const artworks = await res.json();
+        <nav class="py-4">
+            <a class="sidebar-link active" data-page="dashboard">Dashboard</a>
+            <a class="sidebar-link" data-page="exhibitions">Exhibitions</a>
+            <a class="sidebar-link" data-page="explore">Explore</a>
+            <a class="sidebar-link" data-page="artists">Artists</a>
+            <a class="sidebar-link" data-page="artworks">Artworks</a>
+            <a class="sidebar-link" data-page="users">Manage Users</a>
+            <a class="sidebar-link" data-page="network">Network</a>
+            <a class="sidebar-link" data-page="settings">Settings</a>
+        </nav>
 
-  const gallery = document.getElementById("gallery");
+        <div class="absolute bottom-0 left-0 right-0 p-6 border-t border-zinc-800">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center font-bold">A</div>
+                <div>
+                    <p class="font-medium text-sm">Admin User</p>
+                    <p class="text-xs" style="color: var(--muted);">admin@artgallery.com</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button class="btn-secondary text-xs flex-1 py-2" onclick="navigateToPage('settings')">Profile</button>
+                <a href="index.html" class="btn-secondary text-xs flex-1 py-2 text-center">Sign Out</a>
+            </div>
+        </div>
+    </aside>
 
-  artworks.forEach(a=>{
-    gallery.innerHTML += `
-      <div class="card">
-        <img src="${a.imageUrl}" />
-        <h3>${a.title}</h3>
-        <p>${a.artist}</p>
-        <p>₹ ${a.price}</p>
-        <p>${a.period}</p>
-      </div>
-    `;
-  });
-}
+    <main class="main-content">
+        <nav class="navbar">
+            <div class="px-4 lg:px-8 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+                        <span></span><span></span><span></span>
+                    </button>
+                    <h2 class="text-xl font-bold lg:hidden"><span style="color: var(--accent);">Art</span>Gallery</h2>
+                </div>
 
-loadGallery();
-</script>
+                <div class="hidden lg:flex items-center gap-2">
+                    <a class="nav-link active" data-page="dashboard">Dashboard</a>
+                    <a class="nav-link" data-page="exhibitions">Exhibitions</a>
+                    <a class="nav-link" data-page="explore">Explore</a>
+                    <a class="nav-link" data-page="artists">Artists</a>
+                    <a class="nav-link" data-page="network">Network</a>
+                </div>
 
+                <div class="flex items-center gap-4">
+                    <button class="p-2 rounded-lg hover:bg-zinc-800 transition-colors" id="themeToggleBtn" aria-label="Toggle Theme">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" id="sunIcon" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--muted); display:none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" id="moonIcon" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--muted);"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                    </button>
+
+                    <button class="p-2 rounded-lg hover:bg-zinc-800 transition-colors" id="searchBtn" aria-label="Search">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--muted);"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    </button>
+
+                    <div class="relative">
+                        <button class="p-2 rounded-lg hover:bg-zinc-800 transition-colors relative" id="notifBtn" aria-label="Notifications">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--muted);"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                            <span class="absolute top-1 right-1 w-2 h-2 rounded-full" style="background: var(--accent);"></span>
+                        </button>
+                        <div class="notif-dropdown" id="notifDropdown">
+                            <div class="p-3 border-b border-zinc-700 font-bold">Notifications</div>
+                            <div class="notif-item" onclick="navigateToPage('artworks')"><p class="text-sm font-medium">New artwork added</p><p class="text-xs" style="color: var(--muted);">Open Artworks page</p></div>
+                            <div class="notif-item" onclick="navigateToPage('exhibitions')"><p class="text-sm font-medium">Exhibition updated</p><p class="text-xs" style="color: var(--muted);">Open Exhibitions page</p></div>
+                            <div class="notif-item" onclick="navigateToPage('users')"><p class="text-sm font-medium">New user registered</p><p class="text-xs" style="color: var(--muted);">Open Users page</p></div>
+                        </div>
+                    </div>
+
+                    <div class="user-dropdown hidden lg:block">
+                        <button class="flex items-center gap-2 p-1 pr-3 rounded-full hover:bg-zinc-800 transition-colors">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-sm font-bold">A</div>
+                        </button>
+                        <div class="dropdown-menu">
+                            <a class="dropdown-item" data-page="settings">Profile Settings</a>
+                            <a class="dropdown-item" data-page="network">Network</a>
+                            <hr class="my-2 border-zinc-700">
+                            <a class="dropdown-item" href="index.html">Sign Out</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="page active" id="page-dashboard">
+            <div class="p-4 lg:p-8">
+                <div class="hero-banner p-8 lg:p-12 mb-8 stagger-item">
+                    <div class="relative z-10 max-w-xl">
+                        <span class="exhibition-badge mb-4 inline-block">Featured Exhibition</span>
+                        <h1 class="text-3xl lg:text-5xl font-bold mb-4">Renaissance Exhibition</h1>
+                        <p class="text-lg mb-6" style="color: #d4d4d8;">Explore masterpieces from the golden age of art.</p>
+                        <button class="btn-primary" onclick="viewExhibition(1)">View Exhibition</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="p-6 rounded-2xl stagger-item" style="background: var(--card); border: 1px solid var(--border);"><p class="text-sm mb-1" style="color: var(--muted);">Total Artworks</p><p class="text-3xl font-bold" id="statArtworks">0</p><p class="text-sm mt-2" style="color: var(--accent);">Live count</p></div>
+                    <div class="p-6 rounded-2xl stagger-item" style="background: var(--card); border: 1px solid var(--border);"><p class="text-sm mb-1" style="color: var(--muted);">Active Exhibitions</p><p class="text-3xl font-bold" id="statExhibitions">0</p><p class="text-sm mt-2" style="color: var(--accent);">Live count</p></div>
+                    <div class="p-6 rounded-2xl stagger-item" style="background: var(--card); border: 1px solid var(--border);"><p class="text-sm mb-1" style="color: var(--muted);">Artists</p><p class="text-3xl font-bold" id="statArtists">0</p><p class="text-sm mt-2" style="color: var(--accent);">Live count</p></div>
+                    <div class="p-6 rounded-2xl stagger-item" style="background: var(--card); border: 1px solid var(--border);"><p class="text-sm mb-1" style="color: var(--muted);">Users</p><p class="text-3xl font-bold" id="statUsers">0</p><p class="text-sm mt-2" style="color: var(--accent);">Live count</p></div>
+                </div>
+
+                <div class="flex items-center justify-between mb-6 stagger-item">
+                    <h2 class="text-2xl font-bold">Browse Artworks</h2>
+                    <div class="flex items-center gap-2">
+                        <button class="tab-btn active" data-filter="all">All</button>
+                        <button class="tab-btn" data-filter="featured">Featured</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="artworksGrid"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-exhibitions">
+            <div class="p-4 lg:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Exhibitions</h1>
+                        <p style="color: var(--muted);">Manage exhibitions</p>
+                    </div>
+                    <button class="btn-primary" onclick="openAddExhibition()">Create Exhibition</button>
+                </div>
+                <div id="exhibitionDetailView" class="mb-6"></div>
+                <div class="grid gap-6" id="exhibitionsGrid"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-explore">
+            <div class="p-4 lg:p-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Explore Collection</h1>
+                        <p style="color: var(--muted);">Discover masterpieces</p>
+                    </div>
+                    <div class="search-box" style="position: relative;">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted);" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                        <input type="text" id="exploreSearchInput" class="form-input" placeholder="Search artworks..." style="max-width: 300px; padding-left: 45px;">
+                    </div>
+                </div>
+                <div class="explore-grid" id="exploreGrid"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-artists">
+            <div class="p-4 lg:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Featured Artists</h1>
+                        <p style="color: var(--muted);">Meet the creators</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="artistsGrid"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-artworks">
+            <div class="p-4 lg:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">All Artworks</h1>
+                        <p style="color: var(--muted);">Complete collection</p>
+                    </div>
+                    <button class="btn-primary" onclick="openAddArtwork()">Add Artwork</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="allArtworksGrid"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-users">
+            <div class="p-4 lg:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Manage Users</h1>
+                        <p style="color: var(--muted);">View and manage users</p>
+                    </div>
+                    <button class="btn-primary" onclick="openAddUser()">Add User</button>
+                </div>
+                <div class="rounded-2xl overflow-hidden" style="background: var(--card); border: 1px solid var(--border);">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-zinc-800">
+                                <th class="text-left p-4 font-medium" style="color: var(--muted);">User</th>
+                                <th class="text-left p-4 font-medium" style="color: var(--muted);">Role</th>
+                                <th class="text-left p-4 font-medium" style="color: var(--muted);">Status</th>
+                                <th class="text-left p-4 font-medium" style="color: var(--muted);">Joined</th>
+                                <th class="text-left p-4 font-medium" style="color: var(--muted);">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="page-network">
+            <div class="p-4 lg:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Network</h1>
+                        <p style="color: var(--muted);">Connect with artists, curators, and collectors</p>
+                    </div>
+                    <button class="btn-primary" onclick="openAddContact()">Add Network Contact</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="networkGrid"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-settings">
+            <div class="p-4 lg:p-8">
+                <h1 class="text-3xl font-bold mb-2">Settings</h1>
+                <p class="mb-8" style="color: var(--muted);">Manage your account</p>
+                <div class="max-w-2xl">
+                    <div class="p-6 rounded-2xl mb-6" style="background: var(--card); border: 1px solid var(--border);">
+                        <h3 class="text-lg font-bold mb-4">Profile Information</h3>
+                        <div class="space-y-4">
+                            <div><label class="block text-sm mb-2" style="color: var(--muted);">Full Name</label><input type="text" class="form-input" value="Admin User"></div>
+                            <div><label class="block text-sm mb-2" style="color: var(--muted);">Email</label><input type="email" class="form-input" value="admin@artgallery.com"></div>
+                            <button class="btn-primary" onclick="showToast('Settings saved successfully')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="searchModalOverlay"></div>
+    <div class="modal search-modal" id="searchModal">
+        <input type="text" class="form-input text-lg" placeholder="Search artists, artworks..." id="globalSearchInput" style="margin-bottom: 20px;">
+        <div id="searchResults">Type to search...</div>
+        <button class="absolute top-4 right-4 p-2 rounded-lg hover:bg-zinc-700 transition-colors" id="closeSearchModal" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-overlay" id="artworkModalOverlay"></div>
+    <div class="modal" id="artworkModal">
+        <button class="absolute top-4 right-4 p-2 rounded-lg hover:bg-zinc-700 transition-colors" id="closeArtworkModal" aria-label="Close">✕</button>
+        <div id="artworkModalContent"></div>
+    </div>
+
+    <div class="toast" id="toast">
+        <div class="flex items-center gap-3">
+            <span id="toastMessage">Action completed successfully</span>
+        </div>
+    </div>
+
+    <script>
+        const artworks = [
+            { id: 1, title: "The Starry Night", artist: "Vincent van Gogh", price: 95000, year: 1889, category: "Post-Impressionism", image: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=600", description: "One of the most recognized paintings in Western art." },
+            { id: 2, title: "The Great Wave", artist: "Hokusai", price: 45000, year: 1831, category: "Ukiyo-e", image: "https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?w=600", description: "Famous woodblock print." },
+            { id: 3, title: "Water Lilies", artist: "Claude Monet", price: 78000, year: 1906, category: "Impressionism", image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=600", description: "Part of Monet's series." },
+            { id: 4, title: "Persistence of Memory", artist: "Salvador Dalí", price: 120000, year: 1931, category: "Surrealism", image: "https://images.unsplash.com/photo-1547826039-bfc35e0f1ea8?w=600", description: "Melting clocks." },
+            { id: 5, title: "Girl with Pearl Earring", artist: "Vermeer", price: 89000, year: 1665, category: "Baroque", image: "https://images.unsplash.com/photo-1578926375605-eaf7559b1458?w=600", description: "Dutch Golden Age." },
+            { id: 6, title: "The Birth of Venus", artist: "Botticelli", price: 150000, year: 1485, category: "Renaissance", image: "https://images.unsplash.com/photo-1579783901586-d88db74b4fe4?w=600", description: "Renaissance masterpiece." },
+            { id: 7, title: "American Gothic", artist: "Grant Wood", price: 65000, year: 1930, category: "Regionalism", image: "https://images.unsplash.com/photo-1579781364877-1f8596f7c7b0?w=600", description: "Iconic American painting." },
+            { id: 8, title: "The Kiss", artist: "Gustav Klimt", price: 135000, year: 1908, category: "Art Nouveau", image: "https://images.unsplash.com/photo-1578301978018-3005759f48f7?w=600", description: "Early modern period." }
+        ];
+
+        const exhibitions = [
+            {
+                id: 1,
+                title: "Renaissance Masters",
+                description: "Explore the genius of Leonardo, Michelangelo, Raphael and Botticelli in a carefully curated Renaissance experience.",
+                artworks: 45,
+                visitors: 12450,
+                status: "Active",
+                image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800",
+                venue: "Main Hall A",
+                curator: "Sophia Bennett",
+                duration: "April 1 - June 30"
+            },
+            {
+                id: 2,
+                title: "Modern Abstractions",
+                description: "A journey through abstract expressionism with bold shapes, textures, and modern experimental forms.",
+                artworks: 32,
+                visitors: 8720,
+                status: "Active",
+                image: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800",
+                venue: "Contemporary Wing",
+                curator: "Ethan Cole",
+                duration: "May 10 - August 12"
+            },
+            {
+                id: 3,
+                title: "Japanese Prints",
+                description: "Traditional Ukiyo-e masterpieces featuring wave studies, landscapes, and Edo-period visual storytelling.",
+                artworks: 28,
+                visitors: 5640,
+                status: "Upcoming",
+                image: "https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?w=800",
+                venue: "East Gallery",
+                curator: "Naomi Ito",
+                duration: "July 1 - September 14"
+            }
+        ];
+
+        const users = [
+            { id: 1, name: "John Smith", email: "john@example.com", role: "Artist", status: "Active", joined: "Jan 15, 2024" },
+            { id: 2, name: "Emily Chen", email: "emily@example.com", role: "Collector", status: "Active", joined: "Feb 3, 2024" },
+            { id: 3, name: "Michael Brown", email: "michael@example.com", role: "Artist", status: "Pending", joined: "Feb 18, 2024" },
+            { id: 4, name: "Sarah Wilson", email: "sarah@example.com", role: "Visitor", status: "Active", joined: "Feb 22, 2024" },
+            { id: 5, name: "David Lee", email: "david@example.com", role: "Curator", status: "Active", joined: "Feb 28, 2024" }
+        ];
+
+        const networkContacts = [
+            { id: 1, name: "Olivia Carter", role: "Curator", email: "olivia@artgallery.com", org: "National Arts Board" },
+            { id: 2, name: "Liam Turner", role: "Collector", email: "liam@collectorshub.com", org: "Collectors Hub" },
+            { id: 3, name: "Ava Martinez", role: "Artist", email: "ava@studio.com", org: "Studio Ava" }
+        ];
+
+        const sidebar = document.getElementById('sidebar');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchModal = document.getElementById('searchModal');
+        const searchModalOverlay = document.getElementById('searchModalOverlay');
+        const closeSearchModal = document.getElementById('closeSearchModal');
+        const globalSearchInput = document.getElementById('globalSearchInput');
+        const notifBtn = document.getElementById('notifBtn');
+        const notifDropdown = document.getElementById('notifDropdown');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const artworkModal = document.getElementById('artworkModal');
+        const artworkModalOverlay = document.getElementById('artworkModalOverlay');
+        const closeArtworkModal = document.getElementById('closeArtworkModal');
+
+        function init() {
+            renderArtworks();
+            renderExhibitions();
+            renderUsers();
+            renderExplore();
+            renderArtists();
+            renderNetwork();
+            updateStats();
+            initStaggerAnimation();
+            initNavigation();
+            initTabFilters();
+            initTheme();
+            initExploreSearch();
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            document.body.setAttribute('data-theme', savedTheme);
+            updateIcons(savedTheme);
+        }
+
+        function updateIcons(theme) {
+            if (theme === 'light') {
+                sunIcon.style.display = 'block';
+                moonIcon.style.display = 'none';
+            } else {
+                sunIcon.style.display = 'none';
+                moonIcon.style.display = 'block';
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            const current = document.body.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateIcons(next);
+        });
+
+        searchBtn.addEventListener('click', () => {
+            searchModalOverlay.classList.add('active');
+            searchModal.classList.add('active');
+            globalSearchInput.focus();
+        });
+
+        function closeSearchModalFn() {
+            searchModalOverlay.classList.remove('active');
+            searchModal.classList.remove('active');
+            globalSearchInput.value = '';
+            document.getElementById('searchResults').innerHTML = 'Type to search...';
+        }
+
+        closeSearchModal.addEventListener('click', closeSearchModalFn);
+        searchModalOverlay.addEventListener('click', closeSearchModalFn);
+
+        globalSearchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            const results = artworks.filter(a =>
+                a.title.toLowerCase().includes(query) ||
+                a.artist.toLowerCase().includes(query) ||
+                a.category.toLowerCase().includes(query)
+            );
+
+            const container = document.getElementById('searchResults');
+            if (query.length === 0) {
+                container.innerHTML = 'Type to search...';
+                return;
+            }
+
+            container.innerHTML = results.slice(0, 6).map(a => `
+                <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-zinc-800 cursor-pointer" onclick="showArtworkDetail(${a.id}); closeSearchModalFn();">
+                    <img src="${a.image}" class="w-12 h-12 rounded object-cover">
+                    <div>
+                        <p class="font-medium">${a.title}</p>
+                        <p class="text-xs" style="color: var(--muted);">${a.artist}</p>
+                    </div>
+                </div>
+            `).join('') || '<p style="color:var(--muted);">No results found</p>';
+        });
+
+        notifBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            notifDropdown.classList.toggle('active');
+        });
+
+        document.addEventListener('click', () => notifDropdown.classList.remove('active'));
+
+        function renderArtworks(filter = 'all') {
+            const grid = document.getElementById('artworksGrid');
+            const allGrid = document.getElementById('allArtworksGrid');
+
+            const filteredArtworks = filter === 'featured' ? artworks.slice(0, 4) : artworks;
+
+            const html = filteredArtworks.map((artwork, index) => `
+                <div class="artwork-card stagger-item" data-id="${artwork.id}" style="animation-delay: ${index * 0.1}s;">
+                    <div class="overflow-hidden"><img src="${artwork.image}" alt="${artwork.title}" loading="lazy"></div>
+                    <div class="p-5">
+                        <h3 class="font-bold text-lg">${artwork.title}</h3>
+                        <p class="text-sm" style="color: var(--muted);">${artwork.artist}</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="price-tag">₹${artwork.price.toLocaleString()}</span>
+                            <span class="text-sm" style="color: var(--muted);">${artwork.year}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            if (grid) grid.innerHTML = html;
+            if (allGrid) allGrid.innerHTML = artworks.map((artwork, index) => `
+                <div class="artwork-card stagger-item" data-id="${artwork.id}" style="animation-delay: ${index * 0.05}s;">
+                    <div class="overflow-hidden"><img src="${artwork.image}" alt="${artwork.title}" loading="lazy"></div>
+                    <div class="p-5">
+                        <h3 class="font-bold text-lg">${artwork.title}</h3>
+                        <p class="text-sm" style="color: var(--muted);">${artwork.artist}</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="price-tag">₹${artwork.price.toLocaleString()}</span>
+                            <span class="text-sm" style="color: var(--muted);">${artwork.category}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            attachCardListeners();
+            updateStats();
+        }
+
+        function renderExplore(filtered = artworks) {
+            const grid = document.getElementById('exploreGrid');
+            if (!grid) return;
+
+            grid.innerHTML = filtered.map((artwork, index) => `
+                <div class="masonry-item stagger-item" data-id="${artwork.id}" style="animation-delay: ${index * 0.05}s;">
+                    <img src="${artwork.image}" alt="${artwork.title}">
+                    <div class="masonry-overlay">
+                        <span class="text-xs uppercase tracking-wider" style="color: var(--accent);">${artwork.category}</span>
+                        <h3 class="font-bold text-xl mt-1">${artwork.title}</h3>
+                        <p class="text-sm mt-1" style="color: #d4d4d8;">${artwork.artist}</p>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="font-bold" style="color: var(--accent);">₹${artwork.price.toLocaleString()}</span>
+                            <button class="btn-primary text-xs py-2 px-4">View</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            attachCardListeners();
+            setTimeout(initStaggerAnimation, 50);
+        }
+
+        function initExploreSearch() {
+            const search = document.getElementById('exploreSearchInput');
+            if (!search) return;
+
+            search.addEventListener('input', (e) => {
+                const q = e.target.value.toLowerCase().trim();
+                const filtered = artworks.filter(a =>
+                    a.title.toLowerCase().includes(q) ||
+                    a.artist.toLowerCase().includes(q) ||
+                    a.category.toLowerCase().includes(q)
+                );
+                renderExplore(filtered);
+            });
+        }
+
+        function renderArtists() {
+            const grid = document.getElementById('artistsGrid');
+            if (!grid) return;
+
+            const artistsData = [
+                { name: "Vincent van Gogh", specialty: "Post-Impressionism", artworks: 24, avatar: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=100", bg: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=600" },
+                { name: "Claude Monet", specialty: "Impressionism", artworks: 18, avatar: "https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?w=100", bg: "https://images.unsplash.com/photo-1578301978018-3005759f48f7?w=600" },
+                { name: "Katsushika Hokusai", specialty: "Ukiyo-e", artworks: 12, avatar: "https://images.unsplash.com/photo-1547826039-bfc35e0f1ea8?w=100", bg: "https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?w=600" },
+                { name: "Salvador Dalí", specialty: "Surrealism", artworks: 15, avatar: "https://images.unsplash.com/photo-1578926375605-eaf7559b1458?w=100", bg: "https://images.unsplash.com/photo-1547826039-bfc35e0f1ea8?w=600" }
+            ];
+
+            document.getElementById('statArtists').textContent = artistsData.length;
+
+            grid.innerHTML = artistsData.map((artist, index) => `
+                <div class="artist-card stagger-item" style="animation-delay: ${index * 0.1}s;">
+                    <img src="${artist.bg}" alt="Background" class="bg-img">
+                    <div class="artist-content">
+                        <img src="${artist.avatar}" alt="${artist.name}" class="artist-avatar">
+                        <h3 class="text-2xl font-bold">${artist.name}</h3>
+                        <p class="text-sm mt-1" style="color: var(--accent);">${artist.specialty}</p>
+                        <div class="flex items-center gap-3 mt-4">
+                            <div class="artist-stat">
+                                <span>${artist.artworks} Artworks</span>
+                            </div>
+                            <button class="btn-secondary text-xs py-2 px-4 border-white/20 hover:border-white" onclick="showToast('Artist profile opened')">View Profile</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderExhibitions() {
+            const grid = document.getElementById('exhibitionsGrid');
+            const detail = document.getElementById('exhibitionDetailView');
+            if (!grid) return;
+
+            if (detail) detail.innerHTML = '';
+
+            grid.innerHTML = exhibitions.map((exhibition, index) => `
+                <div class="rounded-2xl overflow-hidden stagger-item" style="background: var(--card); border: 1px solid var(--border); animation-delay: ${index * 0.1}s;">
+                    <div class="flex flex-col lg:flex-row">
+                        <div class="lg:w-1/3 h-48 lg:h-auto"><img src="${exhibition.image}" alt="${exhibition.title}" class="w-full h-full object-cover"></div>
+                        <div class="flex-1 p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div>
+                                    <h3 class="text-xl font-bold mb-1">${exhibition.title}</h3>
+                                    <p style="color: var(--muted);">${exhibition.description}</p>
+                                </div>
+                                <span class="exhibition-badge">${exhibition.status}</span>
+                            </div>
+                            <div class="flex items-center gap-6 mb-4">
+                                <div><p class="text-2xl font-bold">${exhibition.artworks}</p><p class="text-sm" style="color: var(--muted);">Artworks</p></div>
+                                <div><p class="text-2xl font-bold">${exhibition.visitors.toLocaleString()}</p><p class="text-sm" style="color: var(--muted);">Visitors</p></div>
+                            </div>
+                            <button class="btn-secondary" onclick="viewExhibition(${exhibition.id})">View Exhibition</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            updateStats();
+        }
+
+        function renderUsers() {
+            const tbody = document.getElementById('usersTableBody');
+            if (!tbody) return;
+
+            tbody.innerHTML = users.map(user => `
+                <tr class="border-b border-zinc-800 hover:bg-zinc-800/50 transition-colors">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center font-bold">${user.name.charAt(0)}</div>
+                            <div>
+                                <p class="font-medium">${user.name}</p>
+                                <p class="text-sm" style="color: var(--muted);">${user.email}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4">${user.role}</td>
+                    <td class="p-4">
+                        <span class="status-pill ${user.status === 'Active' ? 'status-active' : 'status-pending'}">${user.status}</span>
+                    </td>
+                    <td class="p-4" style="color: var(--muted);">${user.joined}</td>
+                    <td class="p-4">
+                        <button class="btn-secondary py-2 px-4 text-xs" onclick="showToast('Edit feature demo')">Edit</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            updateStats();
+        }
+
+        function renderNetwork() {
+            const grid = document.getElementById('networkGrid');
+            if (!grid) return;
+
+            grid.innerHTML = networkContacts.map(contact => `
+                <div class="p-6 rounded-2xl" style="background: var(--card); border: 1px solid var(--border);">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center font-bold">${contact.name.charAt(0)}</div>
+                        <div>
+                            <h3 class="font-bold text-lg">${contact.name}</h3>
+                            <p class="text-sm" style="color: var(--muted);">${contact.role}</p>
+                        </div>
+                    </div>
+                    <p class="text-sm mb-2"><strong>Email:</strong> ${contact.email}</p>
+                    <p class="text-sm mb-4"><strong>Organization:</strong> ${contact.org}</p>
+                    <button class="btn-secondary w-full" onclick="showToast('Connection opened for ${contact.name}')">Connect</button>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            const statArtworks = document.getElementById('statArtworks');
+            const statExhibitions = document.getElementById('statExhibitions');
+            const statUsers = document.getElementById('statUsers');
+
+            if (statArtworks) statArtworks.textContent = artworks.length;
+            if (statExhibitions) statExhibitions.textContent = exhibitions.length;
+            if (statUsers) statUsers.textContent = users.length;
+        }
+
+        function initStaggerAnimation() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('visible');
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.stagger-item').forEach(item => observer.observe(item));
+        }
+
+        function initNavigation() {
+            document.querySelectorAll('[data-page]').forEach(link => {
+                link.addEventListener('click', () => navigateToPage(link.dataset.page));
+            });
+        }
+
+        function navigateToPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            const targetPage = document.getElementById(`page-${pageName}`);
+            if (targetPage) targetPage.classList.add('active');
+
+            document.querySelectorAll('.nav-link, .sidebar-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.dataset.page === pageName) link.classList.add('active');
+            });
+
+            sidebar.classList.remove('open');
+
+            setTimeout(() => {
+                document.querySelectorAll('.stagger-item').forEach(item => item.classList.remove('visible'));
+                initStaggerAnimation();
+            }, 100);
+        }
+
+        function initTabFilters() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderArtworks(btn.dataset.filter);
+                    setTimeout(initStaggerAnimation, 50);
+                });
+            });
+        }
+
+        function attachCardListeners() {
+            document.querySelectorAll('.artwork-card, .masonry-item').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = parseInt(card.dataset.id);
+                    if (id) showArtworkDetail(id);
+                });
+            });
+        }
+
+        function showArtworkDetail(id) {
+            const artwork = artworks.find(a => a.id === id);
+            if (!artwork) return;
+
+            document.getElementById('artworkModalContent').innerHTML = `
+                <img src="${artwork.image}" alt="${artwork.title}" class="w-full h-64 object-cover rounded-xl mb-6">
+                <h2 class="text-2xl font-bold mb-2">${artwork.title}</h2>
+                <p class="text-lg mb-4" style="color: var(--muted);">${artwork.artist} · ${artwork.year}</p>
+                <p class="mb-6" style="color: var(--muted);">${artwork.description}</p>
+                <div class="flex items-center justify-between mb-6">
+                    <span class="price-tag text-lg">₹${artwork.price.toLocaleString()}</span>
+                    <span class="exhibition-badge">${artwork.category}</span>
+                </div>
+                <div class="flex gap-3">
+                    <button class="btn-primary flex-1" onclick="showToast('Purchase added')">Purchase</button>
+                    <button class="btn-secondary flex-1" onclick="showToast('Added to collection')">Add to Collection</button>
+                </div>
+            `;
+
+            artworkModalOverlay.classList.add('active');
+            artworkModal.classList.add('active');
+        }
+
+        function viewExhibition(id) {
+            const exhibition = exhibitions.find(e => e.id === id);
+            if (!exhibition) return;
+
+            navigateToPage('exhibitions');
+
+            const detail = document.getElementById('exhibitionDetailView');
+            detail.innerHTML = `
+                <div class="detail-box">
+                    <div class="grid lg:grid-cols-2">
+                        <div>
+                            <img src="${exhibition.image}" alt="${exhibition.title}" class="w-full h-full object-cover min-h-[320px]">
+                        </div>
+                        <div class="p-6">
+                            <span class="exhibition-badge mb-3 inline-block">${exhibition.status}</span>
+                            <h2 class="text-3xl font-bold mb-3">${exhibition.title}</h2>
+                            <p class="mb-6" style="color: var(--muted);">${exhibition.description}</p>
+                            <div class="space-y-3 mb-6">
+                                <p><strong>Venue:</strong> ${exhibition.venue}</p>
+                                <p><strong>Curator:</strong> ${exhibition.curator}</p>
+                                <p><strong>Duration:</strong> ${exhibition.duration}</p>
+                                <p><strong>Artworks:</strong> ${exhibition.artworks}</p>
+                                <p><strong>Visitors:</strong> ${exhibition.visitors.toLocaleString()}</p>
+                            </div>
+                            <div class="flex gap-3">
+                                <button class="btn-primary" onclick="showToast('Exhibition booked successfully')">Book Visit</button>
+                                <button class="btn-secondary" onclick="renderExhibitions()">Back</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openAddUser() {
+            const name = prompt("Enter user name:");
+            if (!name) return showToast("User creation cancelled");
+
+            const email = prompt("Enter user email:");
+            if (!email) return showToast("User creation cancelled");
+
+            const role = prompt("Enter user role:");
+            if (!role) return showToast("User creation cancelled");
+
+            users.push({
+                id: users.length + 1,
+                name,
+                email,
+                role,
+                status: "Active",
+                joined: new Date().toLocaleDateString()
+            });
+
+            renderUsers();
+            showToast("User added successfully");
+        }
+
+        function openAddArtwork() {
+            const title = prompt("Enter artwork title:");
+            if (!title) return showToast("Artwork creation cancelled");
+
+            const artist = prompt("Enter artist name:");
+            if (!artist) return showToast("Artwork creation cancelled");
+
+            const price = prompt("Enter artwork price:");
+            if (!price) return showToast("Artwork creation cancelled");
+
+            const year = prompt("Enter year:");
+            if (!year) return showToast("Artwork creation cancelled");
+
+            const category = prompt("Enter category:");
+            if (!category) return showToast("Artwork creation cancelled");
+
+            const image = prompt("Enter image URL:");
+            if (!image) return showToast("Artwork creation cancelled");
+
+            const description = prompt("Enter artwork description:") || "New artwork added by admin.";
+
+            artworks.push({
+                id: artworks.length + 1,
+                title,
+                artist,
+                price: Number(price),
+                year: Number(year),
+                category,
+                image,
+                description
+            });
+
+            renderArtworks();
+            renderExplore();
+            updateStats();
+            showToast("Artwork added successfully");
+        }
+
+        function openAddExhibition() {
+            const title = prompt("Enter exhibition title:");
+            if (!title) return showToast("Exhibition creation cancelled");
+
+            const description = prompt("Enter exhibition description:");
+            if (!description) return showToast("Exhibition creation cancelled");
+
+            const artworksCount = prompt("Enter number of artworks:");
+            if (!artworksCount) return showToast("Exhibition creation cancelled");
+
+            const visitors = prompt("Enter visitors count:");
+            if (!visitors) return showToast("Exhibition creation cancelled");
+
+            const status = prompt("Enter status (Active / Upcoming):");
+            if (!status) return showToast("Exhibition creation cancelled");
+
+            const image = prompt("Enter exhibition image URL:");
+            if (!image) return showToast("Exhibition creation cancelled");
+
+            const venue = prompt("Enter venue:") || "Main Hall";
+            const curator = prompt("Enter curator name:") || "Admin Curator";
+            const duration = prompt("Enter duration:") || "Coming soon";
+
+            exhibitions.push({
+                id: exhibitions.length + 1,
+                title,
+                description,
+                artworks: Number(artworksCount),
+                visitors: Number(visitors),
+                status,
+                image,
+                venue,
+                curator,
+                duration
+            });
+
+            renderExhibitions();
+            updateStats();
+            showToast("Exhibition added successfully");
+        }
+
+        function openAddContact() {
+            const name = prompt("Enter contact name:");
+            if (!name) return showToast("Network contact cancelled");
+
+            const role = prompt("Enter contact role:");
+            if (!role) return showToast("Network contact cancelled");
+
+            const email = prompt("Enter contact email:");
+            if (!email) return showToast("Network contact cancelled");
+
+            const org = prompt("Enter organization:");
+            if (!org) return showToast("Network contact cancelled");
+
+            networkContacts.push({
+                id: networkContacts.length + 1,
+                name,
+                role,
+                email,
+                org
+            });
+
+            renderNetwork();
+            showToast("Network contact added successfully");
+        }
+
+        artworkModalOverlay.addEventListener('click', () => {
+            artworkModalOverlay.classList.remove('active');
+            artworkModal.classList.remove('active');
+        });
+
+        closeArtworkModal.addEventListener('click', () => {
+            artworkModalOverlay.classList.remove('active');
+            artworkModal.classList.remove('active');
+        });
+
+        mobileMenuBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSearchModalFn();
+                artworkModalOverlay.classList.remove('active');
+                artworkModal.classList.remove('active');
+            }
+        });
+
+        init();
+    </script>
 </body>
 </html>

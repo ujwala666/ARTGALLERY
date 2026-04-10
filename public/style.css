@@ -1,16 +1,4 @@
-Here is the complete, consolidated `style.css` file. This includes all the previous styles plus the new "beautiful" modifications for the Explore and Artists pages.
 
-### Instructions
-1.  Open your existing **`style.css`** file.
-2.  **Delete everything** in it.
-3.  Paste the complete code below into the file and save it.
-
-### Complete `style.css` Code
-
-```css
-/* =========================================
-   1. Variables & Reset
-   ========================================= */
 :root {
     --bg: #0a0a0b;
     --bg-secondary: #111113;
@@ -676,4 +664,3 @@ h1, h2, h3, h4, h5 {
     font-size: 12px;
     margin-top: 8px;
 }
-```
